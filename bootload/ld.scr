@@ -1,0 +1,31 @@
+/* OUTPUT_FORMAT("elf32-h8300) */
+OUTPUT_ARCH(h8300h)
+ENTRY("_start")
+
+SECTIONS
+{
+    . = 0x0;                /* メモリの先頭番地から配置 */
+            
+    .vectors : {            /* 割込みベクタ */
+            vector.o(.data)
+    }
+
+    .text : {               /* テキスト領域 */
+            *(.text)
+    }
+
+    .rodata : {
+            *(.strings)
+            *(.rodata)
+            *(.rodata.*)
+    }
+
+    .data : {               /* データ領域 */
+            *(.data)
+    }
+
+    .bss : {                /* BSS領域 */
+            *(.bss)
+            *(COMMON)
+    }
+}
