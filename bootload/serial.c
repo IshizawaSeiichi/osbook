@@ -89,6 +89,6 @@ int serial_send_byte(int index, unsigned char c)
         ;
     sci->tdr = c;
     sci->ssr &= ~H8_3069F_SCI_SSR_TDRE; /* 送信開始 */
-
+                                        /* ~ はビット反転演算子 */
     return 0;
 }
