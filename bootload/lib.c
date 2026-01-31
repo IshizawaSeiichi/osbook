@@ -142,3 +142,11 @@ int putxval(unsigned long value, int column)
 
     return 0;
 }
+
+/* アセンブラをみるためのテスト関数 */
+int func(int a, int b)
+{
+    volatile int c;
+    c = a + b;
+    return c;
+}
