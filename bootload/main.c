@@ -62,6 +62,7 @@ int main(void)
 
     init();
 
+    func(1, 2);
     puts("kzload (kozos boot loader) started.\n");
 
     /* コンソールからのコマンドに応じて動作する */
