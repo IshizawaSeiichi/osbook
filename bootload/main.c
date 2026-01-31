@@ -1,6 +1,7 @@
 #include "defines.h"
 #include "serial.h"
 #include "lib.h"
+#include "xmodem.h"
 
 static int init(void)
 {
@@ -18,41 +19,74 @@ static int init(void)
 
     return 0;
 }
-
-int global_data = 0x10;             /* .dataセクションへ */
-int global_bss;                  /* bssセクションへ*/
-static int static_data = 0x20;      /* .dataセクションへ */
-static int static_bss;              /* bssセクションへ */
-
-static void printval(void)
+ /*
+  * ダンプ出力用のサービス関数
+  * 指定されたメモリ領域を16進ダンプする
+  */
+static int dump(char *buf, long size)
 {
-    /* 各変数の値を表示する */
-    puts("global_data = "); putxval(global_data, 0); puts("\n");
-    puts("global_bss  = "); putxval(global_bss,  0); puts("\n");
-    puts("static_data = "); putxval(static_data, 0); puts("\n");
-    puts("static_bss  = "); putxval(static_bss,  0); puts("\n");
+    long i;
+
+    if (size < 0) {
+        puts("no data.\n");
+        return -1;
+    }
+    for (i = 0; i < size; i++) {
+        putxval(buf[i], 2);
+        if ((i & 0xf) == 15) {
+            puts("\n");
+        } else {
+            if ((i & 0xf) == 7) puts(" ");
+            puts(" ");
+        }
+    }
+    puts("\n");
+
+    return 0;
+}
+
+/* ウェイト用のサービス関数 */
+static void wait()
+{
+    volatile long i;
+    for (i = 0; i < 300000; i++)
+        ;
 }
 
 int main(void)
 {
-    serial_init(SERIAL_DEFAULT_DEVICE);     /* シリアルデバイスを初期化 */
+    static char buf[16];
+    static long size = -1;
+    static unsigned char *loadbuf = NULL;
+    extern int buffer_start;                /* リンカ・スクリプトで定義されているバッファ*/
 
-    init();             /* 初期化関数を呼び出し */
-    puts("Hello World!\n");
+    init();
 
-    putxval(0x10, 0);   puts("\n");
-    putxval(0xffff, 0); puts("\n");
-    /* 変数の値を書き換え、値を再度出力 */
-    printval();
-    puts("overwrite variables.\n");
-    global_data = 0x20;
-    global_bss  = 0x30;
-    static_data = 0x40;
-    static_bss  = 0x50;
-    printval();
+    puts("kzload (kozos boot loader) started.\n");
 
-    while (1)
-        ;
+    /* コンソールからのコマンドに応じて動作する */
+    while (1) {
+        puts("kzload> ");   /* プロンプト表示 */
+        gets(buf);          /* シリアルからのコマンド受信 */
+
+        if (!strcmp(buf, "load")) {     /* XMODEMでのファイルダウンロード */
+            loadbuf = (char *)(&buffer_start);
+            size = xmodem_recv(loadbuf);
+            wait();         /* 転送アプリが終了し端末アプリに制御が戻るまで待ち合わせる */
+            if (size < 0) {
+                puts("\nXMODEM receive error!\n");
+            } else {
+                puts("\nXMODEM receive succeeded.\n");
+            }
+        } else if (!strcmp(buf, "dump")) {      /* メモリの16進ダンプ出力 */
+            puts("size: ");
+            putxval(size, 0);
+            puts("\n");
+            dump(loadbuf, size);
+        } else {
+            puts("unknown.\n");
+        }
+    }
 
     return 0;
 }

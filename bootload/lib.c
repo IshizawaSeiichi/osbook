@@ -88,6 +88,15 @@ int putc(unsigned char c)
     return serial_send_byte(SERIAL_DEFAULT_DEVICE, c);
 }
 
+/* 1文字受信 */
+unsigned char getc(void)                    /* コンソールからの１文字受信 */
+{
+    unsigned char c = serial_recv_byte(SERIAL_DEFAULT_DEVICE);
+    c = (c == '\r') ? '\n' : c;             /* 改行コードの変換 */
+    putc(c);                                /* エコーバックする */
+    return c;
+}
+
 /* 文字列送信 */
 int puts(unsigned char *str)
 {
@@ -95,6 +104,20 @@ int puts(unsigned char *str)
         putc(*(str++));
 
     return 0;
+}
+
+/* 文字列受信 */
+int gets(unsigned char *buf)                /* コンソールからの１行受信 */
+{
+    int i = 0;
+    unsigned char c;
+    do {
+        c = getc();             /* 1文字受信 */
+        if (c == '\n')          /* 改行コードは削る */
+            c = '\0';
+        buf[i++] = c;
+    } while (c);
+    return i - 1;
 }
 
 /* 数値の16進表示 */

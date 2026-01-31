@@ -92,3 +92,25 @@ int serial_send_byte(int index, unsigned char c)
                                         /* ~ はビット反転演算子 */
     return 0;
 }
+
+/* 受信可能か？ */
+int serial_is_recv_enable(int index)        /* シリアル受信したデータがあるかどうかのチェック */
+{
+    volatile struct h8_3069f_sci *sci = regs[index].sci;
+    return (sci->ssr & H8_3069F_SCI_SSR_RDRF);
+}
+
+/* 1文字受信 */
+unsigned char serial_recv_byte(int index)
+{
+    volatile struct h8_3069f_sci *sci = regs[index].sci;
+    unsigned char c;
+
+    /* 受信文字がくるまで待つ */
+    while (!serial_is_recv_enable(index))       /* 受信データがくるまで待つ */
+        ;
+    c = sci->rdr;
+    sci->ssr &= ~H8_3069F_SCI_SSR_RDRF;         /* 受信完了 */
+                                                /* RDRFビットを落とす '~'はビット反転演算子 */
+    return c;
+}

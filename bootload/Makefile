@@ -26,7 +26,7 @@ H8WRITE = ../../tools/h8write/h8write
 H8WRITE_SERDEV = com1
 
 OBJS  = vector.o startup.o main.o
-OBJS += lib.o serial.o
+OBJS += lib.o serial.o xmodem.o
 
 TARGET = kzload
 
